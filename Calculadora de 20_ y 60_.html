@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de 20% y 60%</title>
+<meta name="claude:search" content="Calculadora de porcentajes y descuentos: escribe un número y muestra al instante su 20% y su 60%, y el total tras restar cada uno, con barras proporcionales.">
+<style>
+  :root{
+    color-scheme:light;
+    --fondo:#e9eef6; --panel:#fff; --texto:#16213a; --suave:#56617a;
+    --linea:#c5cfe0; --veinte:#0f766e; --sesenta:#6d3fc4;
+    box-sizing:border-box;
+    height:100%;
+    padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      color-scheme:dark;
+      --fondo:#101727; --panel:#1a2338; --texto:#edf1fa; --suave:#a6b0c8;
+      --linea:#34405c; --veinte:#4fd1c5; --sesenta:#b79cff;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --fondo:#101727; --panel:#1a2338; --texto:#edf1fa; --suave:#a6b0c8;
+    --linea:#34405c; --veinte:#4fd1c5; --sesenta:#b79cff;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--fondo);color:var(--texto);font-family:system-ui,sans-serif;padding:2rem 1rem;min-height:100%;display:flex}
+  main{width:100%;max-width:23rem;margin:auto;background:var(--panel);padding:50px 30px;border-radius:1rem}
+  h1{font-size:1.15rem;margin-bottom:1rem;text-align:center;text-transform:uppercase}
+  label{display:block;color:var(--suave);margin-bottom:.4rem}
+  input{width:100%;font:600 1.4rem system-ui,sans-serif;padding:.45rem .6rem;color:var(--texto);background:transparent;border:2px solid var(--linea);border-radius:.6rem}
+  input:focus{outline:3px solid var(--sesenta);outline-offset:2px}
+  .campos{display:flex;gap:.75rem}
+  .campos>div{flex:1;min-width:0}
+  #d20{color:var(--veinte)}
+  #d60{color:var(--sesenta)}
+  #suma{color:#c2610c}
+  #limpiar{display:block;width:100%;margin-top:.75rem;padding:.4rem 1rem;font:600 .85rem system-ui,sans-serif;color:var(--panel);background:var(--texto);border:0;border-radius:.6rem;cursor:pointer}
+  #limpiar:focus-visible{outline:3px solid var(--sesenta);outline-offset:2px}
+  .encabezado{display:flex;align-items:center;gap:.4rem;height:1.5rem;margin-bottom:.4rem}
+  .encabezado label{margin:0}
+  .campos>div>label{height:1.5rem}
+  #doble{font:600 .75rem system-ui,sans-serif;padding:.15rem .5rem;color:var(--panel);background:var(--texto);border:0;border-radius:.4rem;cursor:pointer}
+  .resultado{margin-top:1rem}
+  .resultado .fila:first-child{font-size:.85rem}
+  .resultado .fila:first-child output{font-size:1.05rem}
+  .fila{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+  output{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
+  .barra{height:.75rem;margin-top:.4rem;background:var(--linea);border-radius:1rem;overflow:hidden}
+  .barra div{height:100%;transform-origin:left;animation:llenar 1.2s ease-out both}
+  @keyframes llenar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @media (prefers-reduced-motion:reduce){.barra div{animation:none}}
+  #error{min-height:1.4rem;margin-top:.5rem;color:var(--suave)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Calculadora de<br>porcentajes</h1>
+  <div class="campos"><div>
+  <div class="encabezado"><label for="numero">Factura 1</label><button id="doble" type="button" aria-label="Multiplicar Factura 1 por 2">x2</button></div>
+  <input id="numero" type="text" inputmode="decimal" autocomplete="off" autofocus placeholder="0">
+  </div><div>
+  <label for="numero2">Factura 2</label>
+  <input id="numero2" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+  </div></div>
+  <button id="limpiar" type="button">Limpiar campos</button>
+  <p id="error" role="status"></p>
+  <div class="fila"><span>Suma</span><output id="suma" for="numero numero2">0</output></div>
+
+  <div class="resultado">
+    <div class="fila"><span>20%</span><output id="r20" for="numero">0</output></div>
+    <div class="fila"><span>Total con 20% de descuento</span><output id="d20" for="numero">0</output></div>
+    <div class="barra"><div style="width:20%;background:var(--veinte)"></div></div>
+  </div>
+  <div class="resultado">
+    <div class="fila"><span>60%</span><output id="r60" for="numero">0</output></div>
+    <div class="fila"><span>Total con 60% de descuento</span><output id="d60" for="numero">0</output></div>
+    <div class="barra"><div style="width:60%;background:var(--sesenta)"></div></div>
+  </div>
+  <footer style="margin-top:1.5rem;text-align:center;font-size:.8rem;color:var(--suave)">© 2026 Dennis Ponce</footer>
+</main>
+
+<script>
+  const entrada = document.getElementById('numero');
+  const r20 = document.getElementById('r20');
+  const r60 = document.getElementById('r60');
+  const error = document.getElementById('error');
+  const formato = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 2 });
+
+  const d20 = document.getElementById('d20');
+  const d60 = document.getElementById('d60');
+
+  const entrada2 = document.getElementById('numero2');
+  const suma = document.getElementById('suma');
+  const patron = /^-?(\d+\.?\d*|\.\d+)$/;
+
+  function calcular() {
+    // Acepta coma o punto como separador decimal (sin separador de miles)
+    const textos = [entrada, entrada2].map(e => e.value.trim().replace(',', '.'));
+    // Un campo vacío cuenta como 0
+    const valido = textos.every(t => t === '' || patron.test(t));
+    const numero = valido ? Number(textos[0]) + Number(textos[1]) : 0;
+    suma.textContent = formato.format(numero);
+
+    error.textContent = !valido
+      ? 'Escribe solo números, sin separador de miles. Ejemplo: 1500,50'
+      : '';
+    r20.textContent = valido ? formato.format(numero * 20 / 100) : '0';
+    r60.textContent = valido ? formato.format(numero * 60 / 100) : '0';
+    // Número ingresado menos el porcentaje
+    d20.textContent = valido ? formato.format(numero - numero * 20 / 100) : '0';
+    d60.textContent = valido ? formato.format(numero - numero * 60 / 100) : '0';
+
+    // Las barras se vuelven a cargar con cada cambio de valor
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.barra div').forEach(b => {
+        b.getAnimations().forEach(a => a.cancel());
+        b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, easing: 'ease-out' });
+      });
+    }
+  }
+
+  entrada.addEventListener('input', calcular);
+  entrada2.addEventListener('input', calcular);
+  document.getElementById('doble').addEventListener('click', () => {
+    const t = entrada.value.trim().replace(',', '.');
+    if (!patron.test(t)) return;
+    entrada.value = String(Number((Number(t) * 2).toFixed(10))).replace('.', ',');
+    calcular();
+  });
+  document.getElementById('limpiar').addEventListener('click', () => {
+    entrada.value = entrada2.value = '';
+    calcular();
+    entrada.focus();
+  });
+</script>
+</body>
+</html>
